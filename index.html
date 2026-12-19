@@ -178,7 +178,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v18</small></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v19</small></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -1158,6 +1158,12 @@ function backInApp(){
   ['click','keyup'].forEach(ev=>document.addEventListener(ev,arm,{capture:true,passive:true}));
   const onBack=()=>{backInApp();need=true;push()};
   if(gh)gh.setChangeHandler(onBack);else addEventListener('popstate',onBack);
+  /* 안드로이드 뒤로가기 전용 표준(CloseWatcher, 크롬·삼성인터넷 최신판): 뒤로가기를 앱이 먼저 받음 */
+  if(!gh&&'CloseWatcher' in window){
+    let cw=null;
+    const mk=()=>{if(cw)return;try{cw=new CloseWatcher();cw.onclose=()=>{cw=null;backInApp()}}catch(e){cw=null}};
+    mk();['click','keyup'].forEach(ev=>document.addEventListener(ev,mk,{capture:true,passive:true}));
+  }
 })();
 const route=()=>{if(location.hash==='#admin'&&canAdmin)go('ad');else if(location.hash==='#my')go('my');else if(location.hash==='#install')$('#instSheet').classList.add('on')};
 $('#instOpen').addEventListener('click',()=>{$('#instSheet').classList.add('on');$('#instSheet').scrollTop=0});
