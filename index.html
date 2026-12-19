@@ -178,7 +178,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v17</small></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v18</small></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -1149,13 +1149,14 @@ function backInApp(){
   if(curGrp&&!curSite()){curGrp='';renderFind();return}
 }
 (()=>{
-  // 브라우저는 손가락 터치 없이 넣은 기록을 뒤로가기에서 건너뜀 → 터치할 때마다 기록 1칸 확보
   const gh=window.google&&google.script&&google.script.history;
-  let armed=false;
+  /* 브라우저는 '사용자 터치(활성화) 없이' 넣은 기록을 뒤로가기 때 건너뜀.
+     터치 시작(touchstart/pointerdown)은 활성화 전 → 활성화가 끝난 click·keyup 때만 넣는다 */
+  let need=true;
   const push=()=>{try{gh?gh.push({g:Date.now()}):history.pushState({g:Date.now()},'')}catch(e){}};
-  const arm=()=>{if(!armed){armed=true;push()}};
-  ['pointerdown','touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,arm,{capture:true,passive:true}));
-  const onBack=()=>{backInApp();armed=false;push()};
+  const arm=()=>{if(need){need=false;push()}};
+  ['click','keyup'].forEach(ev=>document.addEventListener(ev,arm,{capture:true,passive:true}));
+  const onBack=()=>{backInApp();need=true;push()};
   if(gh)gh.setChangeHandler(onBack);else addEventListener('popstate',onBack);
 })();
 const route=()=>{if(location.hash==='#admin'&&canAdmin)go('ad');else if(location.hash==='#my')go('my');else if(location.hash==='#install')$('#instSheet').classList.add('on')};
