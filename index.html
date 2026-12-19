@@ -178,7 +178,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v20</small></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v21</small></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -479,7 +479,13 @@ const COMMON_ID='common';
 const DEF_GROUPS=['거제','약사','남양산','김해신문','제주 노형','IS동서','현대산업개발','효성','산림조합','백화점','글로비스','모비스'];
 const grpLines=()=>(cfg.groups&&cfg.groups.length?cfg.groups:DEF_GROUPS);
 const groups=()=>grpLines().map(l=>l.trim().split(/\s+/)[0]);
-function grpOf(s){if(s.grp)return s.grp;const t=norm(s.name+' '+s.client+' '+s.memo);for(const l of grpLines()){const w=l.trim().split(/\s+/);if(w.some(k=>k&&t.includes(norm(k))))return w[0]}return '기타'}
+/* 폴더 자동 분류: ①폴더 이름(줄 첫 단어)이 현장명에 있으면 그 폴더 ②없을 때만 추가 키워드(줄 둘째 단어부터)로. 예: "약사 더샵"의 '더샵' 때문에 노형포레가 약사로 가던 문제 */
+function grpOf(s){if(s.grp)return s.grp;const nm=norm(s.name),t=norm(s.name+' '+s.client+' '+s.memo),L=grpLines().map(l=>l.trim().split(/\s+/)).filter(w=>w[0]);
+  const LL=[...L].sort((x,y)=>y[0].length-x[0].length);
+  for(const src of [nm,t])for(const w of LL)if(src.includes(norm(w[0])))return w[0];
+  for(const w of L)if(w.length>1&&nm.includes(norm(w.join(''))))return w[0];
+  for(const w of L)if(w.slice(1).some(k=>k&&nm.includes(norm(k))))return w[0];
+  return '기타'}
 let curGrp='';
 function renderFind(){
   const q=norm($('#q').value);
