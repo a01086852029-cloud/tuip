@@ -178,7 +178,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v22</small></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v23</small></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -958,7 +958,7 @@ const EST_DOC=/견적서|보고서|산출서|내역서|공문|요청서|계약�
 function splitTop(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='（')d++;if(ch===')'||ch==='）')d=Math.max(0,d-1);if(ch==='_'&&d===0){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
 function titleFromFile(fn){
   let s=String(fn||'').replace(/\.[^.]+$/,'').replace(/(\s*\(\d+\))+\s*$/,'').trim();
-  if(!/^\d{4}-\d{4,8}/.test(s))return '';
+  if(!/^\d{4}-\d{4,8}/.test(s)&&!/^\d+\s*[.)]\s*[^()]*(견적서|보고서|산출서|내역서|공문)/.test(s))return '';
   s=s.replace(/^\d{4}-\d{4,8}\s*[_\s]\s*/,'').replace(/^\d+\s*[.)]\s*/,'').trim();
   for(let i=0;i<3;i++){const m=s.match(/^([^()]*?)\((.+)\)$/);if(m&&EST_DOC.test(m[1])&&!/공사|보수|설치|교체|철거/.test(m[1]))s=m[2].trim();else break}
   const seg=splitTop(s).map(x=>x.trim()).filter(x=>x&&!/^비?단가$/.test(x)&&!(EST_DOC.test(x)&&!/공사|보수|설치|교체|철거|복구/.test(x)));
