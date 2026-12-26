@@ -29,6 +29,10 @@ header{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);pad
 header h1{margin:0;font-size:19px;font-weight:900;letter-spacing:-.02em}
 header h1 b{background:var(--y);color:#111;padding:0 6px;margin-right:6px}
 main{max-width:760px;margin:0 auto;padding:16px}
+@media(min-width:1100px){body.wide main{max-width:min(1500px,96vw)}}
+.sq{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 6px}.sq input{width:100%;border:4px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:18px;font-weight:800;min-height:56px;background:var(--bg);color:var(--ink)}
+.sq ul{list-style:none;margin:6px 0 0;padding:0;max-height:50vh;overflow:auto;border:3px solid var(--line);border-radius:12px;background:var(--bg)}.sq li button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px;font-size:16px;font-weight:800;color:var(--ink)}.sq li button small{color:var(--mute);font-weight:700;white-space:nowrap}.sq li button:hover{background:#fff8c4}
+.sq .sqcur{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:900}.sq .sqcur button{border:2px solid var(--line);border-radius:8px;background:none;padding:4px 10px;font-weight:800}
 .view{display:none}.view.on{display:block}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:3px solid var(--line)}
 nav button{background:none;border:0;padding:12px 4px 14px;font-size:16px;font-weight:700;min-height:64px;color:var(--mute)}
@@ -201,7 +205,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v28</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v29</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -242,9 +246,9 @@ textarea.txt{min-height:110px;font-size:16px}
     </div>
 
     <div class="pane on" id="p-sum">
+      <div class="sq"><input id="fSiteQ" type="search" placeholder="🔍 현장 검색 (예: 거제, 거제 도배, 계약번호)" autocomplete="off"><ul id="fSiteHits" hidden></ul><div class="sqcur" id="fSiteCur" hidden></div></div>
       <div id="unpaid"></div>
       <div class="filters">
-        <label style="grid-column:1/-1">현장 검색<input class="txt" id="fSiteQ" type="search" placeholder="현장명·계약번호·발주처·폴더 일부를 치세요" autocomplete="off"></label>
         <label>현장<select id="fSite"></select></label>
         <label>작업자<select id="fWho"></select></label>
         <label>기간<select id="fPer">
@@ -493,7 +497,7 @@ const siteName=x=>(siteById(x.siteId)||{}).name||x.site||'';
 
 /* ---------- nav ---------- */
 const views={in:'#v-in',my:'#v-my',ad:'#v-ad'};
-function go(v){for(const k in views)$(views[k]).classList.toggle('on',k===v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='my')renderMy();if(v==='ad')renderAd();scrollTo(0,0)}
+function go(v){document.body.classList.toggle('wide',v==='ad');for(const k in views)$(views[k]).classList.toggle('on',k===v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='my')renderMy();if(v==='ad')renderAd();scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 $('#subTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#subTabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));renderAd()});
 
@@ -827,7 +831,8 @@ function period(){
   if(p!=='custom'){$('#fFrom').value=f;$('#fTo').value=t}
   return [f,t];
 }
-function filtered(){const[f,t]=period();const s=$('#fSite').value,w=$('#fWho').value;return entries.filter(x=>(!s||entSite(x)===s)&&(!w||x.person===w)&&(!f||x.date>=f)&&(!t||x.date<=t))}
+function qSites(){const v=$('#fSiteQ')?$('#fSiteQ').value.trim():'';if(!v)return null;const ids=new Set(sites.filter(s=>hit(s.name+(s.no||'')+(s.client||'')+grpOf(s),v)).map(s=>s.id));entries.forEach(x=>{const id=entSite(x);if(!siteById(id)&&hit(x.site||'',v))ids.add(id)});return ids}
+function filtered(){const[f,t]=period();const s=$('#fSite').value,w=$('#fWho').value,qs=s?null:qSites();return entries.filter(x=>(!s||entSite(x)===s)&&(!qs||qs.has(entSite(x)))&&(!w||x.person===w)&&(!f||x.date>=f)&&(!t||x.date<=t))}
 /* 노무·외주·자재·경비 묶음 */
 const GRPS=[
  {k:'material',n:'자재비',full:'자재',cats:['material'],cls:'g-material',fill:'FFFFF1C9',
@@ -859,7 +864,8 @@ document.addEventListener('click',e=>{const tr=e.target.closest('#tSite tbody tr
 function renderUnpaid(){
   const box=$('#unpaid');if(!box)return;
   if(!isOwn()){box.innerHTML='';return}
-  const L=sites.filter(s=>s.id!==COMMON_ID).map(s=>{const got=billSum(s),req=billReq(s),due=isFin(s)&&!s.paid&&s.amount?Math.max(0,s.amount-got):0,owed=owedSum(s),nt=(moneyOf(s).pays||[]).filter(p=>p.tax==='안받음').length,noInv=isFin(s)&&!s.paid&&s.amount?Math.max(0,s.amount-req):0,all=sum(entries.filter(x=>entSite(x)===s.id));return {s,got,req,due,owed,nt,noInv,all,prof:s.amount?s.amount-all:null,act:due||owed||nt||noInv}}).filter(x=>x.act||!x.s.paid);
+  const qs=$('#fSite').value?new Set([$('#fSite').value]):qSites();
+  const L=sites.filter(s=>s.id!==COMMON_ID&&(!qs||qs.has(s.id))).map(s=>{const got=billSum(s),req=billReq(s),due=isFin(s)&&!s.paid&&s.amount?Math.max(0,s.amount-got):0,owed=owedSum(s),nt=(moneyOf(s).pays||[]).filter(p=>p.tax==='안받음').length,noInv=isFin(s)&&!s.paid&&s.amount?Math.max(0,s.amount-req):0,all=sum(entries.filter(x=>entSite(x)===s.id));return {s,got,req,due,owed,nt,noInv,all,prof:s.amount?s.amount-all:null,act:due||owed||nt||noInv}}).filter(x=>x.act||!x.s.paid);
   L.sort((a,b)=>(!!b.act-!!a.act)||(a.act?((a.s.finAt||a.s.createdAt||0)-(b.s.finAt||b.s.createdAt||0)):stRank(a.s)-stRank(b.s)||String(a.s.name).localeCompare(b.s.name,'ko')));
   const T=L.reduce((a,x)=>({due:a.due+x.due,owed:a.owed+x.owed,noInv:a.noInv+x.noInv,nt:a.nt+x.nt}),{due:0,owed:0,noInv:0,nt:0});
   const err=Object.values(MX).some(m=>m.err),nAct=L.filter(x=>x.act).length;
@@ -890,10 +896,17 @@ function renderAd(){if(isOwn())decAll();
   $('#tSite').innerHTML=rs_ids.length?'<thead><tr><th>현장</th><th>구분</th><th>상태</th><th>계약번호</th><th>계약금액</th><th>누적투입</th><th>투입률</th>'+CATS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>기간합계</th></tr></thead><tbody>'+rs_ids.map(id=>{const s=siteById(id)||{};const rs=rows.filter(x=>entSite(x)===id);const all=sum(entries.filter(x=>entSite(x)===id));const rate=s.amount&&!hideAmt()?all/s.amount*100:null;return '<tr data-sid="'+esc(id)+'"><td>'+esc(s.name||rs[0].site)+'</td><td>'+KN[s.kind||'contract']+'</td><td>'+stOf(s)+'</td><td>'+esc(s.no||'-')+'</td><td class="num">'+(s.amount&&!hideAmt()?won(s.amount):'-')+'</td><td class="num">'+won(all)+'</td><td class="num'+(rate>100?' over':'')+'">'+(rate==null?'-':rate.toFixed(1)+'%')+'</td>'+CATS.map(c=>'<td class="num">'+won(cell(rs,c.k))+'</td>').join('')+'<td class="num"><b>'+won(sum(rs))+'</b></td></tr>'}).join('')+'</tbody>':'<tr><td class="empty">기간 내 입력 없음</td></tr>';
   const days=[...new Set(rows.map(x=>x.date))].sort();
   $('#tDay').innerHTML=days.length?'<thead><tr><th>날짜</th><th>인원</th>'+CATS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>합계</th></tr></thead><tbody>'+days.map(d=>{const rs=rows.filter(x=>x.date===d);return '<tr><td>'+esc(d.slice(5))+'</td><td class="num">'+rs.filter(x=>x.cat==='labor').reduce((a,x)=>a+(+x.qty||0),0)+'</td>'+CATS.map(c=>'<td class="num">'+won(cell(rs,c.k))+'</td>').join('')+'<td class="num"><b>'+won(sum(rs))+'</b></td></tr>'}).join('')+'</tbody>':'<tr><td class="empty">기간 내 입력 없음</td></tr>';
-  renderSiteDetail(rows);renderUnpaid();
+  renderSiteDetail(rows);renderUnpaid();drawHits();
   $('#adList').innerHTML=groupByDay(rows,()=>canAdmin);
 }
-$('#fSiteQ').addEventListener('input',()=>{renderAd();const sel=$('#fSite'),q=norm($('#fSiteQ').value);if(q&&sel.options.length===2&&!sel.value){sel.value=sel.options[1].value;renderAd()}});
+function drawHits(){const v=$('#fSiteQ').value.trim(),box=$('#fSiteHits'),cur=$('#fSite').value,cs=siteById(cur);
+  $('#fSiteCur').hidden=!cur;$('#fSiteCur').innerHTML=cur?'선택한 현장: '+esc(cs?cs.name:cur)+' <button type="button" id="fSiteClr">전체 현장 보기</button>':'';
+  if(!v||cur){box.hidden=true;box.innerHTML='';return}
+  const L=sites.filter(s=>hit(s.name+(s.no||'')+(s.client||'')+grpOf(s),v)).sort((a,b)=>stRank(a)-stRank(b)||String(a.name).localeCompare(b.name,'ko'));
+  box.hidden=false;box.innerHTML=L.length?L.slice(0,40).map(s=>'<li><button type="button" data-pick="'+esc(s.id)+'"><span>'+esc(s.name)+'</span><small>'+esc(grpOf(s))+' · '+stOf(s)+'</small></button></li>').join('')+(L.length>40?'<li class="note" style="padding:8px">'+L.length+'곳 중 40곳만 보입니다. 더 자세히 치세요.</li>':''):'<li class="note" style="padding:10px">찾는 현장이 없습니다.</li>'}
+$('#fSiteQ').addEventListener('input',()=>{$('#fSite').value='';renderAd()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b){$('#fSite').value=b.dataset.pick;if($('#fSite').value!==b.dataset.pick){$('#fSiteQ').value='';renderAd();$('#fSite').value=b.dataset.pick}renderAd();setTimeout(()=>{const d=$('#siteDetail');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
+  if(e.target.id==='fSiteClr'){$('#fSite').value='';$('#fSiteQ').value='';renderAd()}});
 ['#fSite','#fWho','#fPer','#fFrom','#fTo'].forEach(s=>$(s).addEventListener('change',()=>{if(s==='#fFrom'||s==='#fTo')$('#fPer').value='custom';renderAd()}));
 
 function detailRows(){return [['날짜','현장','구분','계약번호','담당자','항목','업체','공종','품목/장비','수량','단위','단가','금액','메모','사진수'],...filtered().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.createdAt-b.createdAt).map(x=>{const s=siteById(x.siteId)||{};return [x.date,siteName(x),KN[s.kind||x.siteKind||'contract'],s.no||x.contractNo||'',x.person,CN[x.cat]||x.cat,x.vendor,x.trade,x.item,x.qty||'',x.unit,x.price||'',x.amount||0,x.memo,(x.photos||[]).length]})]}
