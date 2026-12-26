@@ -150,6 +150,15 @@ th{font-weight:900;border-bottom:3px solid var(--line);background:var(--bg)}
 th:first-child,td:first-child{text-align:left}
 tfoot td{font-weight:900;border-top:3px solid var(--line)}
 td.over{color:var(--red);font-weight:900}
+#tSite tbody tr{cursor:pointer}#tSite tbody tr:hover td{background:#fff8c4}
+.sd{border:3px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.sd .hd{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.sd h3{margin:0 0 4px}
+.sd .back{min-height:44px;padding:0 14px;border-radius:10px;border:3px solid var(--line);background:var(--bg);font-weight:900;white-space:nowrap}
+.sd .gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.sd .gk div{border-radius:10px;padding:10px;font-size:13px;font-weight:700}.sd .gk b{display:block;font-size:18px;margin-top:2px}
+.sec{margin-top:16px}.sec h4{margin:0;padding:8px 12px;border-radius:10px 10px 0 0;font-size:16px;display:flex;justify-content:space-between}
+.sec table{font-size:13px}.sec td{white-space:normal}.sec tfoot td{background:#f4f4f4}
+.g-labor{background:#DCEBFF}.g-vendor{background:#DDF3E1}.g-material{background:#FFF1C9}.g-exp{background:#EFE3F7}.g-tot{background:var(--y)}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .btns button{flex:1 1 45%;min-height:54px;border-radius:12px;border:3px solid var(--line);background:var(--bg);font-weight:900;font-size:16px}
 .btns button.y{background:var(--y);color:#111;border-color:#111}
@@ -178,7 +187,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v23</small></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v24</small></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -235,13 +244,14 @@ textarea.txt{min-height:110px;font-size:16px}
       </div>
       <h3>항목별 금액</h3>
       <div class="bars" id="bars"></div>
+      <div id="siteDetail"></div>
       <h3>현장별 계약금액 대비 투입</h3>
-      <p class="note">투입률은 선택한 기간과 상관없이 그 현장의 전체 누적 투입으로 계산합니다.</p>
+      <p class="note">현장 줄을 누르면 그 현장의 노무·외주·자재·경비 내역만 볼 수 있습니다. 투입률은 선택한 기간과 상관없이 그 현장의 전체 누적 투입으로 계산합니다.</p>
       <div class="scroll"><table id="tSite"></table></div>
       <h3>일자별 집계</h3>
       <div class="scroll"><table id="tDay"></table></div>
       <div class="btns">
-        <button type="button" class="y" id="xDetail">상세내역 엑셀 받기</button>
+        <button type="button" class="y" id="xDetail">현장별 내역 엑셀 받기 (현장마다 시트)</button>
         <button type="button" class="y" id="xDay">일자별 집계 엑셀 받기</button>
         <button type="button" id="cDetail">상세내역 복사</button>
         <button type="button" id="cDay">일자별 집계 복사</button>
@@ -762,6 +772,34 @@ function period(){
   return [f,t];
 }
 function filtered(){const[f,t]=period();const s=$('#fSite').value,w=$('#fWho').value;return entries.filter(x=>(!s||entSite(x)===s)&&(!w||x.person===w)&&(!f||x.date>=f)&&(!t||x.date<=t))}
+/* 노무·외주·자재·경비 묶음 */
+const GRPS=[
+ {k:'labor',n:'노무비',full:'노무 (투입인력)',cats:['labor'],cls:'g-labor',fill:'FFDCEBFF',
+  head:['날짜','작업자','공종','작업내용','인원','단가','금액',''],row:x=>[x.date,x.person,x.trade,x.memo,(+x.qty||0)+'명',x.price||'',x.amount||0,'']},
+ {k:'vendor',n:'외주비',full:'외주 (작업업체)',cats:['vendor'],cls:'g-vendor',fill:'FFDDF3E1',
+  head:['날짜','작업자','업체','작업내용','','','금액','메모'],row:x=>[x.date,x.person,x.vendor,x.item,'','',x.amount||0,x.memo]},
+ {k:'material',n:'자재비',full:'자재',cats:['material'],cls:'g-material',fill:'FFFFF1C9',
+  head:['날짜','작업자','품목','내용 (수량·규격)','','','금액',''],row:x=>[x.date,x.person,x.item,x.memo,'','',x.amount||0,'']},
+ {k:'exp',n:'경비',full:'경비 (장비·유류·식대·경비·영수증)',cats:['equip','fuel','meal','expense','receipt'],cls:'g-exp',fill:'FFEFE3F7',
+  head:['날짜','작업자','구분','내용','수량','','금액','메모'],row:x=>[x.date,x.person,CN[x.cat]||x.cat,x.item||x.vendor||'',x.qty?x.qty+(x.unit||''):'','',x.amount||0,x.memo]}
+];
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0);
+function renderSiteDetail(rows){
+  const box=$('#siteDetail'),id=$('#fSite').value;if(!id){box.innerHTML='';return}
+  const s=siteById(id)||{},[f,t]=period(),all=sum(entries.filter(x=>entSite(x)===id)),rate=s.amount?all/s.amount*100:null;
+  const gs=GRPS.map(g=>({g,rs:rows.filter(x=>g.cats.includes(x.cat)).sort(byDate)}));
+  let h='<div class="sd"><div class="hd"><div><h3>'+esc(s.name||id)+'</h3><p class="note" style="margin:0">'+[KN[s.kind||'contract'],s.no,s.client,(f||'처음')+' ~ '+(t||'끝')].filter(Boolean).map(esc).join(' · ')+'</p></div><button type="button" class="back" id="sdBack">← 전체 현장</button></div>';
+  h+='<div class="gk">'+gs.map(({g,rs})=>'<div class="'+g.cls+'">'+g.n+'<b class="num">'+won(sum(rs))+'</b></div>').join('')+'<div class="g-tot">기간 합계<b class="num">'+won(sum(rows))+'</b></div></div>';
+  h+='<p class="note" style="margin:0">계약금액 '+(s.amount?won(s.amount)+'원':'-')+' · 누적 투입 '+won(all)+'원 · 투입률 '+(rate==null?'-':'<b'+(rate>100?' style="color:var(--red)"':'')+'>'+rate.toFixed(1)+'%</b>')+'</p>';
+  for(const {g,rs} of gs){if(!rs.length)continue;const cols=g.head.map((c,i)=>c?i:-1).filter(i=>i>=0);
+    h+='<div class="sec"><h4 class="'+g.cls+'"><span>'+g.full+' · '+rs.length+'건</span><span class="num">'+won(sum(rs))+'원</span></h4><div class="scroll"><table><thead><tr>'+cols.map(i=>'<th>'+g.head[i]+'</th>').join('')+'</tr></thead><tbody>'+
+      rs.map(x=>{const r=g.row(x);return '<tr>'+cols.map(i=>'<td'+(i===6||i===5?' class="num"':'')+'>'+(i===6||i===5?(r[i]?won(r[i]):''):esc(i===0?String(r[i]).slice(5):r[i]))+'</td>').join('')+'</tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="'+cols.indexOf(6)+'">소계</td><td class="num">'+won(sum(rs))+'</td>'+(cols.length-cols.indexOf(6)>1?'<td colspan="'+(cols.length-cols.indexOf(6)-1)+'"></td>':'')+'</tr></tfoot></table></div></div>'}
+  if(!rows.length)h+='<p class="empty">선택한 기간에 이 현장 입력이 없습니다. 기간을 "전체"로 바꿔 보세요.</p>';
+  box.innerHTML=h+'</div>';
+  $('#sdBack').onclick=()=>{$('#fSite').value='';renderAd()};
+}
+document.addEventListener('click',e=>{const tr=e.target.closest('#tSite tbody tr[data-sid]');if(!tr)return;$('#fSite').value=tr.dataset.sid;renderAd();$('#siteDetail').scrollIntoView({behavior:'smooth',block:'start'})});
 function renderAd(){
   if(!$('#v-ad').classList.contains('on'))return;
   if($('#p-site').classList.contains('on'))return renderAdSites();
@@ -778,9 +816,10 @@ function renderAd(){
   $('#bars').innerHTML=byCat.map(c=>'<div class="r"><span>'+c.n+'</span><span class="t"><i style="width:'+(c.v/mx*100).toFixed(1)+'%"></i></span><span class="num">'+won(c.v)+'</span></div>').join('');
   const rs_ids=[...new Set(rows.map(entSite))];
   const cell=(rs,k)=>sum(rs.filter(x=>x.cat===k));
-  $('#tSite').innerHTML=rs_ids.length?'<thead><tr><th>현장</th><th>구분</th><th>계약번호</th><th>계약금액</th><th>누적투입</th><th>투입률</th>'+CATS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>기간합계</th></tr></thead><tbody>'+rs_ids.map(id=>{const s=siteById(id)||{};const rs=rows.filter(x=>entSite(x)===id);const all=sum(entries.filter(x=>entSite(x)===id));const rate=s.amount?all/s.amount*100:null;return '<tr><td>'+esc(s.name||rs[0].site)+'</td><td>'+KN[s.kind||'contract']+'</td><td>'+esc(s.no||'-')+'</td><td class="num">'+(s.amount?won(s.amount):'-')+'</td><td class="num">'+won(all)+'</td><td class="num'+(rate>100?' over':'')+'">'+(rate==null?'-':rate.toFixed(1)+'%')+'</td>'+CATS.map(c=>'<td class="num">'+won(cell(rs,c.k))+'</td>').join('')+'<td class="num"><b>'+won(sum(rs))+'</b></td></tr>'}).join('')+'</tbody>':'<tr><td class="empty">기간 내 입력 없음</td></tr>';
+  $('#tSite').innerHTML=rs_ids.length?'<thead><tr><th>현장</th><th>구분</th><th>계약번호</th><th>계약금액</th><th>누적투입</th><th>투입률</th>'+CATS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>기간합계</th></tr></thead><tbody>'+rs_ids.map(id=>{const s=siteById(id)||{};const rs=rows.filter(x=>entSite(x)===id);const all=sum(entries.filter(x=>entSite(x)===id));const rate=s.amount?all/s.amount*100:null;return '<tr data-sid="'+esc(id)+'"><td>'+esc(s.name||rs[0].site)+'</td><td>'+KN[s.kind||'contract']+'</td><td>'+esc(s.no||'-')+'</td><td class="num">'+(s.amount?won(s.amount):'-')+'</td><td class="num">'+won(all)+'</td><td class="num'+(rate>100?' over':'')+'">'+(rate==null?'-':rate.toFixed(1)+'%')+'</td>'+CATS.map(c=>'<td class="num">'+won(cell(rs,c.k))+'</td>').join('')+'<td class="num"><b>'+won(sum(rs))+'</b></td></tr>'}).join('')+'</tbody>':'<tr><td class="empty">기간 내 입력 없음</td></tr>';
   const days=[...new Set(rows.map(x=>x.date))].sort();
   $('#tDay').innerHTML=days.length?'<thead><tr><th>날짜</th><th>인원</th>'+CATS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>합계</th></tr></thead><tbody>'+days.map(d=>{const rs=rows.filter(x=>x.date===d);return '<tr><td>'+esc(d.slice(5))+'</td><td class="num">'+rs.filter(x=>x.cat==='labor').reduce((a,x)=>a+(+x.qty||0),0)+'</td>'+CATS.map(c=>'<td class="num">'+won(cell(rs,c.k))+'</td>').join('')+'<td class="num"><b>'+won(sum(rs))+'</b></td></tr>'}).join('')+'</tbody>':'<tr><td class="empty">기간 내 입력 없음</td></tr>';
+  renderSiteDetail(rows);
   $('#adList').innerHTML=groupByDay(rows,()=>canAdmin);
 }
 ['#fSite','#fWho','#fPer','#fFrom','#fTo'].forEach(s=>$(s).addEventListener('change',()=>{if(s==='#fFrom'||s==='#fTo')$('#fPer').value='custom';renderAd()}));
@@ -796,8 +835,72 @@ async function dl(k,rows){
   try{await d.save({filename:fname(k),data:new Blob([csv(rows)],{type:'text/csv;charset=utf-8'})})}catch(e){}
 }
 async function cp(rows){try{await navigator.clipboard.writeText(tsv(rows));toast('복사했습니다.\n엑셀에 붙여넣으세요')}catch(e){toast('복사가 막혔습니다')}}
-$('#xDetail').addEventListener('click',()=>dl('상세내역',detailRows()));
-$('#xDay').addEventListener('click',()=>dl('일자별집계',dayRows()));
+/* ---------- 보기 좋은 엑셀 (ExcelJS) ---------- */
+let xjLib=null;
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve(window.ExcelJS);if(xjLib)return xjLib;
+  xjLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=window.EXCELJS_URL||'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';sc.onload=()=>res(window.ExcelJS);sc.onerror=()=>{xjLib=null;rej()};document.head.appendChild(sc)});return xjLib}
+const XF={name:'맑은 고딕',size:11},XB='FFBFBFBF',XNAVY='FF1F2A44',XY='FFFFE600',XMONEY='#,##0';
+const xBorder={top:{style:'thin',color:{argb:XB}},left:{style:'thin',color:{argb:XB}},bottom:{style:'thin',color:{argb:XB}},right:{style:'thin',color:{argb:XB}}};
+function xStyle(row,o={}){row.height=o.h||24;row.eachCell({includeEmpty:true},(c,i)=>{if(o.max&&i>o.max)return;c.font={...XF,...(o.font||{})};c.border=xBorder;c.alignment={vertical:'middle',wrapText:true,horizontal:o.align&&o.align[i-1]||(typeof c.value==='number'?'right':'left')};if(o.fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};if(typeof c.value==='number'&&!o.raw)c.numFmt=XMONEY})}
+function xHead(ws,vals,fill){const r=ws.addRow(vals);xStyle(r,{fill:fill||XNAVY,font:{bold:true,color:{argb:fill?'FF111111':'FFFFFFFF'}},align:vals.map(()=>'center'),max:vals.length});return r}
+function sheetName(n,used){let b=String(n||'현장').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,28)||'현장',x=b,i=2;while(used.has(x))x=b.slice(0,25)+'('+(i++)+')';used.add(x);return x}
+async function buildXlsx(){
+  const X=await loadExcelJS();const wb=new X.Workbook();wb.creator='AT건설 투입대비표';
+  const rows=filtered(),[f,t]=period(),pr=(f||'처음')+' ~ '+(t||'끝');
+  const ids=[...new Set(rows.map(entSite))].sort((a,b)=>String((siteById(a)||{}).name||a).localeCompare(String((siteById(b)||{}).name||b),'ko'));
+  const used=new Set(['전체요약']),names={};ids.forEach(id=>names[id]=sheetName((siteById(id)||{}).name||id,used));
+  /* 요약 */
+  const su=wb.addWorksheet('전체요약',{views:[{state:'frozen',ySplit:4}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  su.columns=[{width:6},{width:44},{width:9},{width:15},{width:18},{width:15},{width:14},{width:14},{width:14},{width:14},{width:15},{width:15},{width:10}];
+  su.mergeCells('A1:M1');su.getCell('A1').value='현장별 투입 요약';su.getCell('A1').font={...XF,size:18,bold:true};su.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:XY}};su.getRow(1).height=36;su.getCell('A1').alignment={vertical:'middle'};
+  su.mergeCells('A2:M2');su.getCell('A2').value='기간: '+pr+'   ·   만든 날: '+today()+'   ·   현장 이름을 누르면 그 현장 시트로 이동';su.getCell('A2').font={...XF,color:{argb:'FF666666'}};su.getRow(2).height=22;
+  su.addRow([]);
+  xHead(su,['No','현장명','구분','계약번호','발주처','계약금액',...GRPS.map(g=>g.n),'기간합계','누적투입','투입률']);
+  const tot=[0,0,0,0,0,0];
+  ids.forEach((id,i)=>{const s=siteById(id)||{},rs=rows.filter(x=>entSite(x)===id),all=sum(entries.filter(x=>entSite(x)===id));const gv=GRPS.map(g=>sum(rs.filter(x=>g.cats.includes(x.cat))));
+    gv.forEach((v,j)=>tot[j]+=v);tot[4]+=sum(rs);tot[5]+=s.amount||0;
+    const r=su.addRow([i+1,{text:s.name||id,hyperlink:"#'"+names[id]+"'!A1"},KN[s.kind||'contract'],s.no||'',s.client||'',s.amount||'',...gv,sum(rs),all,s.amount?all/s.amount:'']);
+    xStyle(r,{fill:i%2?'FFF7F7F7':undefined,align:['center','left','center','center','left']});r.getCell(2).font={...XF,color:{argb:'FF0B57D0'},underline:true};r.getCell(13).numFmt='0.0%';if(s.amount&&all>s.amount)r.getCell(13).font={...XF,bold:true,color:{argb:'FFC4161C'}};r.getCell(11).font={...XF,bold:true}});
+  const tr=su.addRow(['','합계','','','',tot[5]||'',tot[0],tot[1],tot[2],tot[3],tot[4],'','']);xStyle(tr,{fill:XY,font:{bold:true}});
+  /* 현장 시트 */
+  for(const id of ids){
+    const s=siteById(id)||{},rs=rows.filter(x=>entSite(x)===id),all=sum(entries.filter(x=>entSite(x)===id));
+    const ws=wb.addWorksheet(names[id],{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.columns=[{width:12},{width:11},{width:20},{width:34},{width:12},{width:12},{width:15},{width:30},{width:8}];
+    ws.mergeCells('A1:I1');const c1=ws.getCell('A1');c1.value=s.name||id;c1.font={...XF,size:16,bold:true};c1.fill={type:'pattern',pattern:'solid',fgColor:{argb:XY}};c1.alignment={vertical:'middle',wrapText:true};ws.getRow(1).height=40;
+    const info=[['구분',KN[s.kind||'contract'],'계약번호',s.no||'-'],['발주처',s.client||'-','기간',pr],['계약금액',s.amount||'-','누적투입',all],['투입률',s.amount?all/s.amount:'-','공사기간',s.period||'-']];
+    for(const [a,b,c,d] of info){const r=ws.addRow([a,b,'',c,d]);ws.mergeCells(r.number,2,r.number,3);ws.mergeCells(r.number,5,r.number,9);xStyle(r,{max:9});[1,4].forEach(k=>{r.getCell(k).font={...XF,bold:true};r.getCell(k).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}}});if(a==='투입률'&&typeof b==='number'){r.getCell(2).numFmt='0.0%';if(b>1)r.getCell(2).font={...XF,bold:true,color:{argb:'FFC4161C'}}}}
+    ws.addRow([]);
+    const kh=ws.addRow(['항목별 합계','',...GRPS.map(g=>g.n),'기간 합계']);ws.mergeCells(kh.number,1,kh.number,2);xStyle(kh,{font:{bold:true},align:Array(9).fill('center'),max:7,fill:'FFF2F2F2'});GRPS.forEach((g,j)=>kh.getCell(3+j).fill={type:'pattern',pattern:'solid',fgColor:{argb:g.fill}});kh.getCell(7).fill={type:'pattern',pattern:'solid',fgColor:{argb:XY}};
+    const kv=ws.addRow(['','',...GRPS.map(g=>sum(rs.filter(x=>g.cats.includes(x.cat)))),sum(rs)]);ws.mergeCells(kv.number,1,kv.number,2);xStyle(kv,{font:{bold:true,size:12},max:7});kv.height=28;
+    for(const g of GRPS){const gr=rs.filter(x=>g.cats.includes(x.cat)).sort(byDate);if(!gr.length)continue;
+      ws.addRow([]);const sh=ws.addRow(['■ '+g.full+'  ('+gr.length+'건)']);ws.mergeCells(sh.number,1,sh.number,9);sh.getCell(1).font={...XF,size:13,bold:true};sh.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:g.fill}};sh.getCell(1).alignment={vertical:'middle'};sh.height=28;
+      xHead(ws,[...g.head.map(h=>h||''),'사진'],g.fill);
+      gr.forEach((x,i)=>{const v=g.row(x);const ph=(x.photos||[])[0];const r=ws.addRow([...v.map(y=>y===''?null:y),ph?{text:'보기',hyperlink:DOCURL(ph)}:null]);xStyle(r,{fill:i%2?'FFFAFAFA':undefined,align:['center','center','left','left','center','right','right','left','center'],max:9});if(ph)r.getCell(9).font={...XF,color:{argb:'FF0B57D0'},underline:true}});
+      const st=ws.addRow(['소계','','','','','',sum(gr),'','']);xStyle(st,{fill:g.fill,font:{bold:true},max:9})}
+    if(!rs.length){const r=ws.addRow(['선택한 기간에 입력이 없습니다.']);r.getCell(1).font=XF}
+  }
+  if(!ids.length){const r=su.addRow(['','선택한 기간에 입력이 없습니다.']);r.getCell(2).font=XF}
+  return wb;
+}
+async function buildDayXlsx(){
+  const X=await loadExcelJS();const wb=new X.Workbook();const d=dayRows(),[f,t]=period();
+  const ws=wb.addWorksheet('일자별집계',{views:[{state:'frozen',ySplit:3}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns=[{width:40},{width:9},{width:15},{width:12},{width:10},...CATS.map(()=>({width:13})),{width:15}];
+  ws.mergeCells(1,1,1,d[0].length);const c=ws.getCell('A1');c.value='일자별 집계  ('+(f||'처음')+' ~ '+(t||'끝')+')';c.font={...XF,size:16,bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XY}};ws.getRow(1).height=34;c.alignment={vertical:'middle'};
+  ws.addRow([]);xHead(ws,d[0]);
+  d.slice(1).forEach((r,i)=>{const row=ws.addRow(r);xStyle(row,{fill:i%2?'FFF7F7F7':undefined,align:['left','center','center','center','center']});row.getCell(5).numFmt='0';row.getCell(d[0].length).font={...XF,bold:true}});
+  const n=d.length-1;if(n){const tr=ws.addRow(['합계','','','',d.slice(1).reduce((a,r)=>a+(+r[4]||0),0),...CATS.map((_,j)=>d.slice(1).reduce((a,r)=>a+(+r[5+j]||0),0)),d.slice(1).reduce((a,r)=>a+(+r[r.length-1]||0),0)]);xStyle(tr,{fill:XY,font:{bold:true}});tr.getCell(5).numFmt='0'}
+  return wb;
+}
+async function dlXlsx(k,build){
+  const d=await claude.use('downloads').catch(()=>null);if(!d){toast('이 화면에선 받기가 안 됩니다.\n복사 버튼을 쓰세요');return}
+  toast('엑셀 만드는 중…');
+  try{const wb=await build();const buf=await wb.xlsx.writeBuffer();await d.save({filename:fname(k).replace(/\.csv$/,'.xlsx'),data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('엑셀을 받았습니다')}
+  catch(e){console.error(e);toast('엑셀 만들기 실패. 인터넷 확인 후 다시 눌러주세요')}
+}
+$('#xDetail').addEventListener('click',()=>dlXlsx('현장별내역',buildXlsx));
+$('#xDay').addEventListener('click',()=>dlXlsx('일자별집계',buildDayXlsx));
 $('#cDetail').addEventListener('click',()=>cp(detailRows()));
 $('#cDay').addEventListener('click',()=>cp(dayRows()));
 
@@ -1189,7 +1292,7 @@ function backInApp(){
     mk();['click','keyup'].forEach(ev=>document.addEventListener(ev,mk,{capture:true,passive:true}));
   }
 })();
-const route=()=>{if(location.hash==='#admin'&&canAdmin)go('ad');else if(location.hash==='#my')go('my');else if(location.hash==='#install')$('#instSheet').classList.add('on')};
+const route=()=>{if(location.hash==='#my')go('my');else if(location.hash==='#install')$('#instSheet').classList.add('on')};
 $('#instOpen').addEventListener('click',()=>{$('#instSheet').classList.add('on');$('#instSheet').scrollTop=0});
 $('#instClose').addEventListener('click',()=>$('#instSheet').classList.remove('on'));
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('#instGo').hidden=false});
