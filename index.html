@@ -201,7 +201,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v27</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v28</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -244,6 +244,7 @@ textarea.txt{min-height:110px;font-size:16px}
     <div class="pane on" id="p-sum">
       <div id="unpaid"></div>
       <div class="filters">
+        <label style="grid-column:1/-1">현장 검색<input class="txt" id="fSiteQ" type="search" placeholder="현장명·계약번호·발주처·폴더 일부를 치세요" autocomplete="off"></label>
         <label>현장<select id="fSite"></select></label>
         <label>작업자<select id="fWho"></select></label>
         <label>기간<select id="fPer">
@@ -507,6 +508,7 @@ function siteBtn(s){
   return '<li><button type="button" data-site="'+esc(s.id)+'"><span class="kind'+(s.kind==='pre'?' pre':s.kind==='common'?' com':'')+'">'+KN[s.kind||'contract']+'</span><span class="bd"><span class="nm">'+esc(s.name)+(isFin(s)?'<span class="finbadge">'+stOf(s)+'</span>':'')+'</span><span class="sub">'+esc(sub)+((s.docs||[]).length?' · 서류 '+s.docs.length+'장':'')+'</span></span></button></li>';
 }
 const COMMON_ID='common';
+const hit=(text,raw)=>{const t=norm(text);return String(raw||'').trim().split(/\s+/).map(norm).filter(Boolean).every(k=>t.includes(k))};
 const FIN_G='공사완료';
 const estOf=e=>{if(!e||typeof e!=='object')return null;const o={...e};delete o.bills;return Object.keys(o).length?o:null};
 const OWN=(()=>{try{const o=new URLSearchParams(location.search).get('o')||'';return /^[\w-]{43}$/.test(o)?o:''}catch(e){return ''}})();
@@ -553,7 +555,7 @@ function renderFind(){
   const finL=sites.filter(s=>isFin(s)&&!s.paid&&s.id!==COMMON_ID);
   let h='';
   if(q){
-    const list=[...all,...sites.filter(s=>s.id!==COMMON_ID&&isFin(s)&&(!s.paid||isAdm()))].filter(s=>norm(s.name+s.no+s.client+grpOf(s)).includes(q));
+    const list=[...all,...sites.filter(s=>s.id!==COMMON_ID&&isFin(s)&&(!s.paid||isAdm()))].filter(s=>hit(s.name+(s.no||'')+(s.client||'')+grpOf(s),$('#q').value));
     h=list.slice(0,60).map(siteBtn).join('')||'<li class="empty">찾는 현장이 없습니다.</li>';
     h+='<li><button type="button" class="addpre" id="addPre"><span class="kind pre">선공사</span><span class="bd"><span class="nm">“'+esc($('#q').value.trim())+'” 선공사 현장으로 만들기</span><span class="sub">'+(curGrp?esc(curGrp)+' 폴더에 · ':'')+'계약 전에 먼저 시작한 공사일 때</span></span></button></li>';
     $('#siteList').innerHTML=h;return}
@@ -872,8 +874,9 @@ function renderAd(){if(isOwn())decAll();
   if(!$('#v-ad').classList.contains('on'))return;
   if($('#p-site').classList.contains('on'))return renderAdSites();
   const sel=$('#fSite'),cur=sel.value;
-  const ids=[...new Set([...sites.map(s=>s.id),...entries.map(entSite)])];
-  sel.innerHTML='<option value="">전체 현장</option>'+ids.map(id=>{const s=siteById(id);const n=s?(s.kind==='pre'?'[선공사] ':'')+s.name:(entries.find(x=>entSite(x)===id)||{}).site||id;return '<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('');
+  const fq=norm($('#fSiteQ').value),ftk=$('#fSiteQ').value.trim().split(/\s+/).map(norm).filter(Boolean);
+  const ids=[...new Set([...sites.map(s=>s.id),...entries.map(entSite)])].filter(id=>{if(!fq||id===cur)return true;const s=siteById(id);const t=s?s.name+(s.no||'')+(s.client||'')+grpOf(s):((entries.find(x=>entSite(x)===id)||{}).site||id);const nt=norm(t);return ftk.every(k=>nt.includes(k))}).sort((a,b)=>{const A=siteById(a),B=siteById(b);return stRank(A||{})-stRank(B||{})||String(A?A.name:a).localeCompare(B?B.name:b,'ko')});
+  sel.innerHTML='<option value="">'+(fq?'검색된 현장 '+ids.length+'곳 · 모두 보기':'전체 현장')+'</option>'+ids.map(id=>{const s=siteById(id);const n=s?(s.kind==='pre'?'[선공사] ':'')+s.name:(entries.find(x=>entSite(x)===id)||{}).site||id;return '<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('');
   const ws=$('#fWho'),wcur=ws.value;ws.innerHTML='<option value="">전체 작업자</option>'+[...new Set(entries.map(x=>x.person).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>'<option'+(n===wcur?' selected':'')+'>'+esc(n)+'</option>').join('');
   const rows=filtered(),total=sum(rows);
   $('#kSum').textContent=won(total);
@@ -890,6 +893,7 @@ function renderAd(){if(isOwn())decAll();
   renderSiteDetail(rows);renderUnpaid();
   $('#adList').innerHTML=groupByDay(rows,()=>canAdmin);
 }
+$('#fSiteQ').addEventListener('input',()=>{renderAd();const sel=$('#fSite'),q=norm($('#fSiteQ').value);if(q&&sel.options.length===2&&!sel.value){sel.value=sel.options[1].value;renderAd()}});
 ['#fSite','#fWho','#fPer','#fFrom','#fTo'].forEach(s=>$(s).addEventListener('change',()=>{if(s==='#fFrom'||s==='#fTo')$('#fPer').value='custom';renderAd()}));
 
 function detailRows(){return [['날짜','현장','구분','계약번호','담당자','항목','업체','공종','품목/장비','수량','단위','단가','금액','메모','사진수'],...filtered().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.createdAt-b.createdAt).map(x=>{const s=siteById(x.siteId)||{};return [x.date,siteName(x),KN[s.kind||x.siteKind||'contract'],s.no||x.contractNo||'',x.person,CN[x.cat]||x.cat,x.vendor,x.trade,x.item,x.qty||'',x.unit,x.price||'',x.amount||0,x.memo,(x.photos||[]).length]})]}
@@ -1007,7 +1011,7 @@ $('#cDay').addEventListener('click',()=>cp(dayRows()));
 /* ---------- admin: sites ---------- */
 function renderAdSites(){
   const q=norm($('#q2').value);
-  const list=sites.filter(s=>!q||norm(s.name+s.no+s.client).includes(q)).sort((a,b)=>stRank(a)-stRank(b)||(a.kind==='pre'?-1:1)-(b.kind==='pre'?-1:1)||(b.createdAt||0)-(a.createdAt||0));
+  const list=sites.filter(s=>!q||hit(s.name+(s.no||'')+(s.client||'')+grpOf(s),$('#q2').value)).sort((a,b)=>stRank(a)-stRank(b)||(a.kind==='pre'?-1:1)-(b.kind==='pre'?-1:1)||(b.createdAt||0)-(a.createdAt||0));
   $('#adSites').innerHTML=list.length?list.map(s=>siteBtn(s).replace('data-site=','data-edit=').replace('</span></span></button>',(isOwn()&&isFin(s)&&!s.paid&&s.amount?' · 미수 '+won(Math.max(0,s.amount-billSum(s)))+'원':'')+'</span></span></button>')).join(''):'<li class="empty">등록된 현장이 없습니다.</li>';
 }
 $('#q2').addEventListener('input',renderAdSites);
