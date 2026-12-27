@@ -195,7 +195,7 @@ textarea.txt{min-height:110px;font-size:16px}
 .own .card input,.own .card select{min-height:42px;font-size:15px;padding:4px 8px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
 .own .card .rm{position:absolute;top:2px;right:4px;border:0;background:none;font-size:22px;color:var(--red);min-height:30px}
 .own .add{min-height:46px;width:100%;border:3px dashed var(--line);border-radius:12px;background:none;font-weight:900;font-size:15px}
-.own table{font-size:13px}.own .sumg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-weight:800;margin-top:8px}.own .sumg .r{color:var(--red)}
+.own table{font-size:13px}.own .sumg{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:800;margin-top:8px}.own .sumg .r{color:var(--red)}.own .sumg span{white-space:nowrap}
 #unpaid table td.due{color:var(--red);font-weight:900}#unpaid tbody tr{cursor:pointer}#unpaid tbody tr:hover td{background:#fff8c4}
 .kindpick button.on.pre{background:var(--org);border-color:var(--org);color:#fff}
 .me{display:flex;align-items:center;gap:10px;border:3px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;flex-wrap:wrap}.me span{font-weight:700;color:var(--mute)}.me b{font-size:22px;flex:1}.me button{min-height:44px;border:2px solid var(--line);background:var(--bg);border-radius:10px;font-weight:700;padding:0 12px}.me.ask{border-color:#d9480f;background:light-dark(#fff4e6,#3a2414);display:block}.me.ask label{display:block;font-weight:900;font-size:19px;margin-bottom:8px;color:var(--org)}.me .row{display:flex;gap:8px}.me .row button{background:var(--y);color:#111;border:3px solid #111;font-size:18px;font-weight:900;min-width:80px}
@@ -205,7 +205,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v29</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v30</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -869,9 +869,9 @@ function renderUnpaid(){
   L.sort((a,b)=>(!!b.act-!!a.act)||(a.act?((a.s.finAt||a.s.createdAt||0)-(b.s.finAt||b.s.createdAt||0)):stRank(a.s)-stRank(b.s)||String(a.s.name).localeCompare(b.s.name,'ko')));
   const T=L.reduce((a,x)=>({due:a.due+x.due,owed:a.owed+x.owed,noInv:a.noInv+x.noInv,nt:a.nt+x.nt}),{due:0,owed:0,noInv:0,nt:0});
   const err=Object.values(MX).some(m=>m.err),nAct=L.filter(x=>x.act).length;
-  const todo=x=>[x.due?'기성 미수 '+won(x.due):'',x.noInv?'계산서 미발행 '+won(x.noInv):'',x.owed?'업체 미지급 '+won(x.owed):'',x.nt?'업체 계산서 안받음 '+x.nt+'건':''].filter(Boolean).join(' · ');
-  box.innerHTML='<div class="own"><h4>대표 전용 · 챙길 돈 '+(nAct?nAct+'곳':'없음')+'</h4>'+(err?'<p class="note" style="color:var(--red)">일부 현장의 돈 내용이 다른 대표 키로 잠겨 있어 열 수 없습니다.</p>':'')+'<div class="sumg"><span class="r">못 받은 돈 '+won(T.due)+'원</span><span class="r">안 준 돈 '+won(T.owed)+'원</span><span>계산서 미발행 '+won(T.noInv)+'원</span><span>업체 계산서 안받음 '+T.nt+'건</span></div>'+
-  (L.length?'<p class="note">위쪽이 챙길 것(오래된 순)입니다. 처리하면 목록에서 빠집니다. 줄을 누르면 그 현장의 기성·지급을 적습니다.</p><div class="scroll"><table><thead><tr><th>현장</th><th>상태</th><th>계약금액</th><th>누적 투입</th><th>남는 돈(예상)</th><th>챙길 것</th></tr></thead><tbody>'+L.map(x=>'<tr data-uid="'+esc(x.s.id)+'"'+(x.act?'':' style="opacity:.75"')+'><td>'+esc(x.s.name)+'</td><td>'+stOf(x.s)+(x.s.finAt?'<br><small>'+esc(new Date(x.s.finAt).toISOString().slice(0,10))+'</small>':'')+'</td><td class="num">'+(x.s.amount?won(x.s.amount):'-')+'</td><td class="num">'+won(x.all)+'</td><td class="num'+(x.prof!=null&&x.prof<0?' due':'')+'">'+(x.prof==null?'-':won(x.prof)+'<br><small>'+(x.prof/x.s.amount*100).toFixed(1)+'%</small>')+'</td><td'+(x.act?' class="due"':'')+' style="white-space:normal;min-width:160px">'+(todo(x)||'<span class="note">-</span>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">현장이 없습니다.</p>')+
+  const todo=x=>[x.due?'미수금 '+won(x.due):'',x.noInv?'계산서 미발행 '+won(x.noInv):'',x.owed?'미지급금 '+won(x.owed):'',x.nt?'업체 계산서 안받음 '+x.nt+'건':''].filter(Boolean).join(' · ');
+  box.innerHTML='<div class="own"><h4>대표 전용 · 미결 현황 '+(nAct?nAct+'곳':'없음')+'</h4>'+(err?'<p class="note" style="color:var(--red)">일부 현장의 돈 내용이 다른 대표 키로 잠겨 있어 열 수 없습니다.</p>':'')+'<div class="sumg"><span class="r">미수금 '+won(T.due)+'원</span><span class="r">미지급금 '+won(T.owed)+'원</span><span>계산서 미발행 '+won(T.noInv)+'원</span><span>업체 계산서 안받음 '+T.nt+'건</span></div>'+
+  (L.length?'<p class="note">위쪽이 미결 건(오래된 순)입니다. 처리하면 목록에서 빠집니다. 줄을 누르면 그 현장의 기성·지급을 적습니다.</p><div class="scroll"><table><thead><tr><th>현장</th><th>상태</th><th>계약금액</th><th>누적 투입</th><th>남는 돈(예상)</th><th>미결 내용</th></tr></thead><tbody>'+L.map(x=>'<tr data-uid="'+esc(x.s.id)+'"'+(x.act?'':' style="opacity:.75"')+'><td>'+esc(x.s.name)+'</td><td>'+stOf(x.s)+(x.s.finAt?'<br><small>'+esc(new Date(x.s.finAt).toISOString().slice(0,10))+'</small>':'')+'</td><td class="num">'+(x.s.amount?won(x.s.amount):'-')+'</td><td class="num">'+won(x.all)+'</td><td class="num'+(x.prof!=null&&x.prof<0?' due':'')+'">'+(x.prof==null?'-':won(x.prof)+'<br><small>'+(x.prof/x.s.amount*100).toFixed(1)+'%</small>')+'</td><td'+(x.act?' class="due"':'')+' style="white-space:normal;min-width:160px">'+(todo(x)||'<span class="note">-</span>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">현장이 없습니다.</p>')+
   '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:800"><input type="checkbox" id="hideAmtCb"'+(cfg.hideAmt?' checked':'')+' style="width:22px;height:22px"> 관리자 주소에서 계약금액·견적서·계약서 숨기기</label></div>';
 }
 document.addEventListener('change',async e=>{if(e.target.id!=='hideAmtCb'||!isOwn())return;const v=e.target.checked;try{await db.doc('cfg/main').set({...cfg,hideAmt:v});cfg.hideAmt=v;toast(v?'관리자 화면에서 계약금액·서류를 숨깁니다':'관리자 화면에 계약금액·서류를 보입니다')}catch(err){toast('저장 실패')}});
@@ -943,7 +943,7 @@ async function buildXlsx(){
   const used=new Set(['전체요약']),names={},grpColor={};let gi=0;
   ids.forEach((id,i)=>{names[id]=sheetName(String(i+1).padStart(3,'0')+' '+nm(id),used);const g=grpOf(siteById(id)||{name:nm(id)});if(!grpColor[g])grpColor[g]=TABC[gi++%TABC.length]});
   /* ===== 전체요약 ===== */
-  const H=['No','폴더','현장명','구분','상태','계약번호','발주처','계약금액','받은 기성','미수금','업체 미지급',...GRPS.map(g=>g.n),'기간합계','누적투입','손익 (계약-투입)','마진률','총평'];
+  const H=['No','폴더','현장명','구분','상태','계약번호','발주처','계약금액','받은 기성','미수금','미지급금',...GRPS.map(g=>g.n),'기간합계','누적투입','손익 (계약-투입)','마진률','총평'];
   const NC=H.length;
   const su=wb.addWorksheet('전체요약',{views:[{state:'frozen',ySplit:4,xSplit:3}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0},properties:{tabColor:{argb:'FF111111'}}});
   su.columns=[{width:6},{width:14},{width:52},{width:8},{width:9},{width:16},{width:26},{width:14},{width:14},{width:14},{width:14},...GRPS.map(()=>({width:13})),{width:14},{width:14},{width:15},{width:9},{width:24}];
@@ -973,12 +973,12 @@ async function buildXlsx(){
     ws.mergeCells('A1:H1');const c1=ws.getCell('A1');c1.value=nm(id);c1.font={...XF,size:16,bold:true};c1.fill={type:'pattern',pattern:'solid',fgColor:{argb:XY}};c1.alignment={vertical:'middle',wrapText:true};ws.getRow(1).height=xW(nm(id))>130?56:40;
     const bk=ws.getCell('I1');bk.value={text:'◀ 요약',hyperlink:"#'전체요약'!A1"};bk.font={...XF,bold:true,color:{argb:'FF0B57D0'},underline:true};bk.alignment={vertical:'middle',horizontal:'center'};
     const bl=billsOf(s),got=billSum(s);
-    const info=[['구분 / 상태',KN[s.kind||'contract']+' / '+stOf(s)+(s.finAt?' ('+new Date(s.finAt).toISOString().slice(0,10)+')':''),'계약번호',s.no||'-'],['발주처',s.client||'-','폴더',g0],['계약금액',s.amount||'-','누적 투입',all],['손익',v.p===''?'-':v.p,'마진률',v.m===''?'-':v.m],['총평',v.t,'공사기간',s.period||'-'],['받은 기성',got||(bl.length?0:'-'),'미수금',s.amount&&isFin(s)&&!s.paid?Math.max(0,s.amount-got):(s.paid?'0 (기성완료)':'-')],['기성 내역',bl.length?bl.map((b,i)=>(i+1)+'차 '+won(b.amt)+'원 (계산서 '+(b.date||'-')+', '+(b.got?'입금 '+b.got:'미입금')+')').join('  /  '):'-','',''],['업체 미지급',OW?owedSum(s):'-','','',''],['집계 기간',pr,'','']];
-    const info2=OW?info:info.filter(x=>!['손익','받은 기성','기성 내역','업체 미지급'].includes(x[0])).map(x=>x[0]==='총평'?['공사기간',s.period||'-','','']:x[0]==='계약금액'&&HA?['누적 투입',all,'','']:x);
+    const info=[['구분 / 상태',KN[s.kind||'contract']+' / '+stOf(s)+(s.finAt?' ('+new Date(s.finAt).toISOString().slice(0,10)+')':''),'계약번호',s.no||'-'],['발주처',s.client||'-','폴더',g0],['계약금액',s.amount||'-','누적 투입',all],['손익',v.p===''?'-':v.p,'마진률',v.m===''?'-':v.m],['총평',v.t,'공사기간',s.period||'-'],['받은 기성',got||(bl.length?0:'-'),'미수금',s.amount&&isFin(s)&&!s.paid?Math.max(0,s.amount-got):(s.paid?'0 (기성완료)':'-')],['기성 내역',bl.length?bl.map((b,i)=>(i+1)+'차 '+won(b.amt)+'원 (계산서 '+(b.date||'-')+', '+(b.got?'입금 '+b.got:'미입금')+')').join('  /  '):'-','',''],['미지급금',OW?owedSum(s):'-','','',''],['집계 기간',pr,'','']];
+    const info2=OW?info:info.filter(x=>!['손익','받은 기성','기성 내역','미지급금'].includes(x[0])).map(x=>x[0]==='총평'?['공사기간',s.period||'-','','']:x[0]==='계약금액'&&HA?['누적 투입',all,'','']:x);
     for(const [a,b,c,d] of info2){const r=ws.addRow([a,b,'',c,d]);ws.mergeCells(r.number,2,r.number,3);ws.mergeCells(r.number,5,r.number,9);xStyle(r,{max:9,align:['left','left','left','left','left']});[1,4].forEach(k=>{r.getCell(k).font={...XF,bold:true};r.getCell(k).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}}});
       if(a==='마진률'||c==='마진률'){if(typeof d==='number'){r.getCell(5).numFmt='0.0%'}}
       if(a==='손익'&&typeof b==='number'&&b<0)r.getCell(2).font={...XF,bold:true,color:{argb:'FFC4161C'}};
-      if(a==='업체 미지급'||a==='누적 투입'){r.getCell(2).numFmt='#,##0';if(a==='업체 미지급'&&b>0)r.getCell(2).font={...XF,bold:true,color:{argb:'FFC4161C'}}}
+      if(a==='미지급금'||a==='누적 투입'){r.getCell(2).numFmt='#,##0';if(a==='미지급금'&&b>0)r.getCell(2).font={...XF,bold:true,color:{argb:'FFC4161C'}}}
       if(a==='받은 기성'){r.getCell(2).numFmt='#,##0';if(typeof d==='number'){r.getCell(5).numFmt='#,##0';if(d>0)r.getCell(5).font={...XF,bold:true,color:{argb:'FFC4161C'}}}}
       if(a==='기성 내역'){r.getCell(2).alignment={wrapText:true,vertical:'middle'};r.height=Math.max(24,Math.ceil(xW(String(b))/30)*16+9)}
       if(a==='총평'){r.getCell(2).font={...XF,bold:true,color:{argb:v.p!==''&&v.p<0?'FFC4161C':'FF111111'}}}}
@@ -1043,7 +1043,7 @@ function billTotals(){if(!isOwn())return;const amt=+$('#ssAmt').value.replace(/[
   const vs=Object.entries(o);const owed=vs.reduce((a,[,x])=>a+Math.max(0,x.in-x.pay),0),paid=vs.reduce((a,[,x])=>a+x.pay,0);
   $('#ssVend').innerHTML=vs.length?'<h5>업체별 정리</h5><div class="scroll"><table><thead><tr><th>업체</th><th>투입(앱 입력)</th><th>지급</th><th>남은 돈</th><th>계산서</th><th></th></tr></thead><tbody>'+vs.map(([v,x])=>'<tr><td>'+esc(v)+'</td><td class="num">'+won(x.in)+'</td><td class="num">'+won(x.pay)+'</td><td class="num'+(x.in>x.pay?' due':'')+'">'+won(Math.max(0,x.in-x.pay))+'</td><td>'+(x.nt?'<b style="color:var(--red)">안받음 '+x.nt+'건</b>':'-')+'</td><td>'+(x.in>x.pay?'<button type="button" data-qpay="'+esc(v)+'" data-qamt="'+(x.in-x.pay)+'" style="min-height:36px;border:2px solid #1e7d32;border-radius:8px;background:#1e7d32;color:#fff;font-weight:900;padding:0 10px">지급</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'';
   const all=SS?sum(entries.filter(x=>entSite(x)===SS.id)):0;
-  $('#ssBillSum').innerHTML='<span>계약금액 '+(amt?won(amt):'-')+'</span><span>계산서 발행 '+won(req)+'</span><span>입금 '+won(got)+'</span><span class="r">미수금 '+(amt?won(Math.max(0,amt-got)):'-')+'</span><span>업체 지급 '+won(paid)+'</span><span class="r">업체 미지급 '+won(owed)+'</span><span>누적 투입 '+won(all)+'</span><span'+(amt&&amt-all<0?' class="r"':'')+'>손익(예상) '+(amt?won(amt-all)+' ('+((amt-all)/amt*100).toFixed(1)+'%)':'-')+'</span>'}
+  $('#ssBillSum').innerHTML='<span>계약금액 '+(amt?won(amt):'-')+'</span><span>계산서 발행 '+won(req)+'</span><span>입금 '+won(got)+'</span><span class="r">미수금 '+(amt?won(Math.max(0,amt-got)):'-')+'</span><span>업체 지급 '+won(paid)+'</span><span class="r">미지급금 '+won(owed)+'</span><span>누적 투입 '+won(all)+'</span><span'+(amt&&amt-all<0?' class="r"':'')+'>손익(예상) '+(amt?won(amt-all)+' ('+((amt-all)/amt*100).toFixed(1)+'%)':'-')+'</span>'}
 const isFileDoc=d=>d&&typeof d==='object';
 const docId=d=>isFileDoc(d)?d.id:d;
 const extOf=n=>(String(n||'').match(/\.([a-z0-9]+)$/i)||['',''])[1].toUpperCase();
