@@ -205,7 +205,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v31</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v32</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -661,26 +661,20 @@ function money(field,label,hint){return '<div class="f"><span>'+label+(hint?'<i>
 const photoF='<div class="f"><span>영수증 · 사진<i>찍으면 금액 자동 입력 · 여러 장 가능</i></span><div class="photo" id="phBox"></div><p class="note" id="ocrMsg" style="margin:8px 0 0;font-weight:700"></p></div>';
 const OCR_CATS=['vendor','material','equip','fuel','meal','expense','receipt'];
 function parseReceipt(text){
+  // 대표 지시(2026-12-30): 합계금액만 읽는다. 날짜·상호·다른 숫자는 보지 않음. 합계를 못 찾으면 비워 둠.
   const lines=String(text||'').split(/\n+/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
   const nums=l=>(l.match(/\d{1,3}(?:[,.]\d{3})+(?!\d)|\d{3,8}(?![\d,.\-])/g)||[]).map(x=>+x.replace(/[,.]/g,'')).filter(v=>v>=100&&v<50000000);
-  const bad=/부\s*가|과\s*세|면\s*세|공\s*급|세\s*액|VAT|봉사료|할\s*인|포인트|거스름|잔\s*액|받은\s*금액|현금\s*영수|사업자|전화|TEL|번호|카드\s*번|승인\s*번|단\s*가|수\s*량/i;
-  const keys=[/합\s*계\s*금\s*액|총\s*합\s*계|총\s*결\s*제|결\s*제\s*금\s*액|승\s*인\s*금\s*액|받\s*을\s*금\s*액|청\s*구\s*금\s*액|총\s*금\s*액|총\s*액|판\s*매\s*금\s*액/,/합\s*계|금\s*액|결\s*제|주\s*유\s*금\s*액|이용\s*금액/];
   const numOnly=l=>/^[\d,.\s원₩\\-]+$/.test(l)&&nums(l).length>0;
+  const notSum=/공\s*급\s*가|부\s*가\s*세|과\s*세|면\s*세|세\s*액|봉사료|할\s*인|포인트|거스름|잔\s*액|받은\s*금액|수\s*량|단\s*가/;
+  const keys=[/합\s*계\s*금\s*액|총\s*합\s*계|총\s*합\s*계\s*금\s*액/,/총\s*결\s*제\s*금\s*액|총\s*금\s*액|총\s*액/,/합\s*계/];
   const colVal=i=>{let st=i;while(st>0&&!numOnly(lines[st-1])&&!nums(lines[st-1]).length)st--;let en=i;while(en+1<lines.length&&!numOnly(lines[en+1])&&!nums(lines[en+1]).length)en++;
     const vals=[];for(let j=en+1;j<lines.length&&numOnly(lines[j]);j++)vals.push(nums(lines[j])[0]);
-    if(vals.length>=en-st+1)return [vals[i-st]];return vals.length?[vals[vals.length-1]]:(lines[i+1]?nums(lines[i+1]):[])};
-  let amount=0;
+    if(vals.length>=en-st+1)return [vals[i-st]];return lines[i+1]&&numOnly(lines[i+1])?nums(lines[i+1]):[]};
   for(const re of keys){
-    for(let i=0;i<lines.length&&!amount;i++){const l=lines[i];if(!re.test(l)||(bad.test(l)&&!/합\s*계|총/.test(l)))continue;
-      let n=nums(l.replace(/.*?(합\s*계|금\s*액|결\s*제|총\s*액)/,''));if(!n.length)n=colVal(i);if(n.length)amount=Math.max(...n)}
-    if(amount)break}
-  if(!amount){const all=lines.filter(l=>!bad.test(l)&&!/\d{2,4}-\d{2,4}-\d{3,5}/.test(l)).flatMap(nums);if(all.length)amount=Math.max(...all)}
-  let date='';
-  for(const dm of lines.join(' ').matchAll(/(?<!\d)(20\d{2}|2\d)\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?!\d)/g)){const y=dm[1].length===2?'20'+dm[1]:dm[1];if(+dm[2]>=1&&+dm[2]<=12&&+dm[3]>=1&&+dm[3]<=31){date=y+'-'+pad(dm[2])+'-'+pad(dm[3]);break}}
-  let store='';const sl=lines.find(l=>/상\s*호|가\s*맹\s*점\s*명|매\s*장\s*명|가맹점/.test(l));
-  if(sl){store=sl.replace(/.*?(상\s*호\s*명?|가\s*맹\s*점\s*명?|매\s*장\s*명)\s*[:：]?\s*/,'').replace(/\s*(대\s*표|사업자|TEL|전화).*$/i,'').trim()}
-  if(!store){const c=lines.slice(0,6).find(l=>/[가-힣]{2,}/.test(l)&&!/영\s*수\s*증|매출\s*전표|카드|고객용|신용|거래|명세|정산|\d{4}/.test(l));if(c)store=c}
-  return {amount,date,store:store.slice(0,30)};
+    for(let i=lines.length-1;i>=0;i--){const l=lines[i];const m=l.match(re);if(!m)continue;
+      const after=l.slice(m.index+m[0].length);if(notSum.test(l.slice(0,m.index)))continue;
+      let n=nums(after);if(!n.length)n=colVal(i);if(n.length)return {amount:n[0],date:'',store:''}}}
+  return {amount:0,date:'',store:''};
 }
 let ocrBusy=false,ocrDone=false;
 async function readReceipt(){
@@ -689,9 +683,7 @@ async function readReceipt(){
   ocrBusy=true;m.textContent='영수증 글자 읽는 중…';const k=cat;
   try{const r=parseReceipt(await assets.ocr(p.id));if(k!==cat||!$('#sheet').classList.contains('on'))return;
     if(r.amount){F.amount=r.amount;manualAmt=true;setMoney('amount');ocrDone=true}
-    const mi=form.querySelector('[data-in="memo"]');const extra=[r.store,r.date&&r.date!==curDate?r.date+' 영수증':''].filter(Boolean).join(' · ');
-    if(mi&&extra&&!mi.value){mi.value=extra;F.memo=extra}
-    m.textContent=r.amount?'영수증에서 읽음: '+won(r.amount)+'원'+(r.store?' · '+r.store:'')+' → 맞는지 확인 후 저장 (틀리면 고쳐 적기)':'금액을 못 읽었습니다. 금액을 직접 적어주세요.';
+    m.textContent=r.amount?'영수증 합계금액: '+won(r.amount)+'원 → 맞는지 확인 후 저장 (틀리면 고쳐 적기)':'합계금액을 못 찾았습니다. 금액을 직접 적어주세요.';
   }catch(e){m.textContent='영수증을 읽지 못했습니다. 금액을 직접 적어주세요.'}
   finally{ocrBusy=false}
 }
