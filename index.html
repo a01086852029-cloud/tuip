@@ -205,7 +205,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v33</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v34</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -861,9 +861,9 @@ function renderSiteDetail(rows){
   h+='<div class="gk">'+gs.map(({g,rs})=>'<div class="'+g.cls+'">'+g.n+'<b class="num">'+won(sum(rs))+'</b></div>').join('')+'<div class="g-tot">기간 합계<b class="num">'+won(sum(rows))+'</b></div></div>';
   h+='<p class="note" style="margin:0">계약금액 '+(s.amount&&!hideAmt()?won(s.amount)+'원':'-')+' · 누적 투입 '+won(all)+'원 · 투입률 '+(rate==null?'-':'<b'+(rate>100?' style="color:var(--red)"':'')+'>'+rate.toFixed(1)+'%</b>')+'</p>';
   for(const {g,rs} of gs){if(!rs.length)continue;const cols=g.head.map((c,i)=>c?i:-1).filter(i=>i>=0);
-    h+='<div class="sec"><h4 class="'+g.cls+'"><span>'+g.full+' · '+rs.length+'건</span><span class="num">'+won(sum(rs))+'원</span></h4><div class="scroll"><table><thead><tr>'+cols.map(i=>'<th>'+g.head[i]+'</th>').join('')+'</tr></thead><tbody>'+
-      rs.map(x=>{const r=g.row(x);return '<tr>'+cols.map(i=>'<td'+(i===6||i===5?' class="num"':'')+'>'+(i===6||i===5?(r[i]?won(r[i]):''):esc(i===0?String(r[i]).slice(5):r[i]))+'</td>').join('')+'</tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="'+cols.indexOf(6)+'">소계</td><td class="num">'+won(sum(rs))+'</td>'+(cols.length-cols.indexOf(6)>1?'<td colspan="'+(cols.length-cols.indexOf(6)-1)+'"></td>':'')+'</tr></tfoot></table></div></div>'}
+    h+='<div class="sec"><h4 class="'+g.cls+'"><span>'+g.full+' · '+rs.length+'건</span><span class="num">'+won(sum(rs))+'원</span></h4><div class="scroll"><table><thead><tr>'+cols.map(i=>'<th>'+g.head[i]+'</th>').join('')+'<th></th></tr></thead><tbody>'+
+      rs.map(x=>{const r=g.row(x);return '<tr>'+cols.map(i=>'<td'+(i===6||i===5?' class="num"':'')+'>'+(i===6||i===5?(r[i]?won(r[i]):''):esc(i===0?String(r[i]).slice(5):r[i]))+'</td>').join('')+'<td><button type="button" class="edt" data-edit="'+esc(x.id)+'" style="min-height:34px;min-width:0;padding:0 8px">수정</button></td></tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="'+cols.indexOf(6)+'">소계</td><td class="num">'+won(sum(rs))+'</td>'+'<td colspan="'+(cols.length-cols.indexOf(6))+'"></td></tr></tfoot></table></div></div>'}
   if(!rows.length)h+='<p class="empty">선택한 기간에 이 현장 입력이 없습니다. 기간을 "전체"로 바꿔 보세요.</p>';
   box.innerHTML=h+'</div>';
   $('#sdBack').onclick=()=>{$('#fSite').value='';renderAd()};
