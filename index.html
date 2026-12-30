@@ -205,7 +205,7 @@ textarea.txt{min-height:110px;font-size:16px}
 </style>
 </head>
 <body>
-<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v34</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
+<header><h1><img src="icon-512.png" alt="" class="hic"><b>AT</b>투입대비표<small style="font-size:11px;font-weight:600;opacity:.6;margin-left:6px">v35</small><b id="ownTag" hidden style="font-size:11px;background:#1e7d32;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px">대표</b></h1></header>
 
 <main>
   <div class="warn" id="warn"></div>
@@ -700,11 +700,10 @@ function openForm(k){
   if(k==='material'){h+=chips('item','자재 품목',cfg.mat,1)+money('amount','금액')+photoF+memoF('수량·규격 등')}
   if(k==='equip'){F.unit='일';h+=chips('item','장비',cfg.equip,1)+'<div class="f"><span>사용 단위</span><div class="chips" data-f="unit"><button type="button" class="chip on" data-v="일">일</button><button type="button" class="chip" data-v="반일">반일</button><button type="button" class="chip" data-v="시간">시간</button><button type="button" class="chip" data-v="대">대</button></div></div>'+stepper('qty','사용량','일')+money('amount','금액')+photoF+memoF('장비업체 등')}
   if(k==='fuel'){h+=chips('item','구분',['경유','휘발유','장비 유류','차량 유류'],1)+money('amount','금액')+photoF+memoF()}
-  if(k==='meal'){F.unit='명';h+=stepper('qty','식사 인원','명')+money('amount','금액','인원×'+won(cfg.meal)+'원 자동')+photoF+memoF('식당명 등')}
+  if(k==='meal'){F.unit='명';h+=stepper('qty','식사 인원','명')+money('amount','금액','영수증 보고 직접 적기')+photoF+memoF('식당명 등')}
   if(k==='expense'){h+=chips('item','경비 항목',cfg.exp,1)+money('amount','금액')+photoF+memoF()}
   if(k==='receipt'){h+=photoF+money('amount','금액')+memoF('무슨 영수증인지')}
   $('#shTitle').textContent=CN[k];$('#form').innerHTML=h;
-  if(k==='meal'){F.amount=cfg.meal;setMoney('amount')}
   drawPhotos();calc();
   $('#sheet').classList.add('on');$('#sheet').scrollTop=0;
 }
@@ -712,7 +711,6 @@ function drawPhotos(){const b=$('#phBox');if(b)photoBox(b,photos,'사진 찍기'
 function setMoney(f){const i=$('#form [data-m="'+f+'"]');if(i)i.value=F[f]?won(F[f]):''}
 function calc(){
   if(cat==='labor'){F.amount=F.qty*F.price;const c=$('#calc');if(c)c.innerHTML=F.qty+'명 × '+won(F.price)+'원 = <b class="num">'+won(F.amount)+'원</b>'}
-  if(cat==='meal'&&!manualAmt){F.amount=F.qty*cfg.meal;setMoney('amount')}
 }
 const form=$('#form');
 form.addEventListener('click',e=>{
